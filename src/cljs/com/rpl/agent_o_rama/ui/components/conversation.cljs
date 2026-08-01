@@ -3,6 +3,7 @@
   (:require
    [re-frame.core :as rf]
    [clojure.string :as str]
+   [com.rpl.agent-o-rama.ui.common :as common]
    [uix.core :refer [defui $]]))
 
 (defn get-flexible
@@ -180,7 +181,11 @@
                      json-str))}])))]
     ($ :div
        {:className
-        (str "text-" color "-600 bg-" color "-50 border border-" color "-200 rounded p-2 min-w-0 max-w-full overflow-hidden")}
+        (common/cn (common/accent color :text-600)
+                   (common/accent color :bg-50)
+                   "border"
+                   (common/accent color :border-200)
+                   "rounded p-2 min-w-0 max-w-full overflow-hidden")}
        ($ :div {:className "flex items-center justify-between text-xs font-semibold mb-1 min-w-0 gap-2"
                 :style {:color "#6b7280"}}
           ($ :span {:className "truncate"} (str "💬 Conversation (" num-messages " messages)"))
@@ -190,7 +195,9 @@
              "as json"))
        ($ :div
           {:className
-           (str "cursor-pointer hover:bg-" color "-100 px-1 py-0.5 rounded transition-colors min-w-0 overflow-hidden")
+           (common/cn "cursor-pointer"
+                      (common/accent color :hover-bg-100)
+                      "px-1 py-0.5 rounded transition-colors min-w-0 overflow-hidden")
            :onClick display-modal
            :title "Click to view full conversation"}
           ($ :div {:className "text-xs font-sans space-y-0.5 min-w-0 max-w-full"}

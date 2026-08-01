@@ -34,6 +34,7 @@ public/
 resource/public/main.js
 resource/public/main*.js
 resource/public/manifest.edn
+resource/public/main.css
 
 # claude files
 CLAUDE.md

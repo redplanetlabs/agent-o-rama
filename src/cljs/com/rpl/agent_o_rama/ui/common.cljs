@@ -393,6 +393,45 @@
      ($ :pre.text-xs.bg-gray-50.p-3.rounded.border.overflow-auto.max-h-screen.font-mono.whitespace-pre-wrap.break-words
         content)))
 
+(def accent-classes
+  "Tailwind classes per accent colour, spelled out in full.
+
+   These were previously built with (str \"text-\" color \"-500\"). The CDN
+   build tolerated that because it scanned the live DOM and generated CSS at
+   runtime; the Tailwind CLI extracts class names from source text and cannot
+   see a name that only exists once the app is running, so every interpolated
+   utility silently produced no CSS at all.
+
+   Adding an accent colour means adding a row here - deliberately, so the
+   omission is a visible gap rather than a component that renders unstyled."
+  {"indigo" {:text-400   "text-indigo-400" :text-500     "text-indigo-500"
+             :text-600   "text-indigo-600" :text-800     "text-indigo-800"
+             :bg-50      "bg-indigo-50"    :hover-bg-100 "hover:bg-indigo-100"
+             :border-200 "border-indigo-200"}
+   "gray"   {:text-400   "text-gray-400"   :text-500     "text-gray-500"
+             :text-600   "text-gray-600"   :text-800     "text-gray-800"
+             :bg-50      "bg-gray-50"      :hover-bg-100 "hover:bg-gray-100"
+             :border-200 "border-gray-200"}
+   "blue"   {:text-400   "text-blue-400"   :text-500     "text-blue-500"
+             :text-600   "text-blue-600"   :text-800     "text-blue-800"
+             :bg-50      "bg-blue-50"      :hover-bg-100 "hover:bg-blue-100"
+             :border-200 "border-blue-200"}
+   "red"    {:text-400   "text-red-400"    :text-500     "text-red-500"
+             :text-600   "text-red-600"    :text-800     "text-red-800"
+             :bg-50      "bg-red-50"       :hover-bg-100 "hover:bg-red-100"
+             :border-200 "border-red-200"}
+   "green"  {:text-400   "text-green-400"  :text-500     "text-green-500"
+             :text-600   "text-green-600"  :text-800     "text-green-800"
+             :bg-50      "bg-green-50"     :hover-bg-100 "hover:bg-green-100"
+             :border-200 "border-green-200"}})
+
+(defn accent
+  "Class for `role` in accent `color`, falling back to gray when `color` is
+   missing or unknown."
+  [color role]
+  (or (get-in accent-classes [color role])
+      (get-in accent-classes ["gray" role])))
+
 ;; A reusable component for displaying truncated content that expands into a modal.
 (defui ExpandableContent [{:keys [content truncate-length modal-title color on-expand]
                            :or {truncate-length 150}}]
@@ -406,5 +445,5 @@
                             (when truncated? "cursor-pointer hover:bg-gray-100"))
              :onClick (when truncated? handle-expand)}
        ($ :pre {:className (cn "text-sm font-mono whitespace-pre-wrap break-words overflow-x-auto"
-                               (str "text-" color "-800"))}
+                               (accent color :text-800))}
           text))))

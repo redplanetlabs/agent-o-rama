@@ -60,8 +60,9 @@
 (defui expandable-item-component [{:keys [item color title truncate-length]
                                    :or {truncate-length 50}}]
   (let [{:keys [text truncated?]} (common/preview-line item truncate-length)]
-    ($ :div {:className (str "text-" color "-500")}
-       ($ :span {:className (str "break-words cursor-pointer hover:bg-" color "-100 px-1 py-0.5 rounded")
+    ($ :div {:className (common/accent color :text-500)}
+       ($ :span {:className (common/cn "break-words cursor-pointer px-1 py-0.5 rounded"
+                                       (common/accent color :hover-bg-100))
                  :onClick (fn [e]
                             (.stopPropagation e)
                             (rf/dispatch [:modal/show :expandable-content
@@ -82,12 +83,12 @@
         displayed-items (if (or show-all-items (not has-many-items?))
                           items
                           (take 5 items))]
-    ($ :div {:className (str "text-" color "-500 space-y-1 rounded-sm")
+    ($ :div {:className (common/cn (common/accent color :text-500) "space-y-1 rounded-sm")
              :style {:background-color "rgba(0, 0, 0, 0.02)"}}
        (for [[idx item] (map-indexed vector displayed-items)]
          ($ :div {:key idx
                   :className (common/cn "flex items-start gap-2 min-w-0")}
-            ($ :span {:className (str "text-" color "-400 text-xs flex-shrink-0")}
+            ($ :span {:className (common/cn (common/accent color :text-400) "text-xs flex-shrink-0")}
                (str (inc idx) "."))
             ;; Recursively render each item using the generic viewer
             ($ :div {:className (common/cn "flex-1 min-w-0 overflow-hidden")}
@@ -111,7 +112,7 @@
     (cond
       ;; Handle nil explicitly
       (nil? data)
-      ($ :span {:className (str "text-" color "-500 italic")} "nil")
+      ($ :span {:className (common/cn (common/accent color :text-500) "italic")} "nil")
 
       ;; Handle empty values (string, map, list, etc.)
       (or (and (string? data) (empty? data))

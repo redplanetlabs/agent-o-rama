@@ -5,9 +5,13 @@
 set -e
 
 lein deps
-export NODE_ENV=production
 
 npm ci
+
+# after npm ci, matching the workflows, which scope NODE_ENV to the shadow step.
+# Exporting it first makes npm skip devDependencies, and the frontend build
+# needs one of those to compile the CSS.
+export NODE_ENV=production
 
 rm -rf resource/public
 mkdir -p resource/public

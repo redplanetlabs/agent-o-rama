@@ -1,0 +1,5 @@
+@import "tailwindcss";
+
+/* Scans the whole ClojureScript tree rather than a subdirectory: ui.cljs sits
+   beside ui/, not inside it, and carries its own utility classes. */
+@source "../cljs";

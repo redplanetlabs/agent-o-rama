@@ -8,20 +8,10 @@
 	<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/react-datetime-picker@7/dist/DateTimePicker.css"></link>
 	<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/react-calendar@5/dist/Calendar.css"></link>
 	<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/react-clock@5/dist/Clock.css"></link>
-	<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-	<style>
-	  @keyframes spin {
-	    from {
-	      transform: rotate(0deg);
-	    }
-	    to {
-	      transform: rotate(360deg);
-	    }
-	  }
-	  .animate-spin {
-	    animation: spin 1s linear infinite;
-	  }
-	</style>
+	<!-- Cache-busted off the JS hash, which rotates every release, so the CSS
+	     needs no content hash or manifest of its own. The spin keyframes that
+	     used to live here come from Tailwind's built-in animate-spin. -->
+	<link rel="stylesheet" href="/main.css?v={{MAIN_JS}}"></link>
   </head>
   <body>
     <div id="root"></div>
