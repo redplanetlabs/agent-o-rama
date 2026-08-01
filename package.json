@@ -18,6 +18,8 @@
     "elkjs": "^0.9.3",
     "process": "^0.11.10",
     "react": "^18.3.1",
+    "react-calendar": "^6.0.0",
+    "react-clock": "^6.0.0",
     "react-datetime-picker": "^7.0.1",
     "react-dom": "^18.3.1",
     "uplot": "^1.6.30",
