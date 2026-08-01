@@ -18,3 +18,9 @@
 /* Scans the whole ClojureScript tree rather than a subdirectory: ui.cljs sits
    beside ui/, not inside it, and carries its own utility classes. */
 @source "../cljs";
+
+/* analytics.clj builds link markup with class="text-blue-600 hover:underline".
+   Tailwind's automatic detection globs the CLI's working directory, so this is
+   already covered while the build runs from the project root - but naming it
+   pins it, because relative @source resolves against this file, not the cwd. */
+@source "../clj";
