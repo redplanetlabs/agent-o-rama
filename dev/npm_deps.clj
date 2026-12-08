@@ -8,8 +8,9 @@
    lockfile are watched by nothing.
 
    At :configure an install runs when a declared dependency is missing from
-   node_modules, or when the manifest or lockfile changed since the last
-   install run here. Outside release builds a daemon thread then watches the
+   node_modules, when the installed versions differ from package-lock.json,
+   or when the manifest or lockfile changed since the last install run here.
+   Outside release builds a daemon thread then watches the
    manifest and lockfile, reinstalling and forcing a recompile when either
    changes.
 
@@ -79,6 +80,36 @@
         (remove #(.exists (io/file "node_modules" % "package.json")))
         (declared-deps)))
 
+(defn- installed-version [path]
+  (let [f (io/file path manifest)]
+    (when (.exists f)
+      (get (json/read-str (slurp f)) "version"))))
+
+(defn- npm-lock-drift
+  "Why node_modules is behind package-lock.json, or nil. Needs no earlier run
+   to compare against, so it also catches a tree that was stale before the
+   hook first ran. npm only: the other lockfiles are not JSON."
+  []
+  (let [lock (io/file "package-lock.json")]
+    (when (.exists lock)
+      ;; lockfileVersion 1 has no "packages"
+      (when-let [packages (get (json/read-str (slurp lock)) "packages")]
+        (let [declared #(select-keys % ["dependencies" "devDependencies"])
+              differs  (for [[path entry] (sort packages)
+                             :when (and (seq path) (not (get entry "link")))
+                             :let  [installed (installed-version path)]
+                             :when (and (not= installed (get entry "version"))
+                                        ;; optional packages for other platforms are not installed
+                                        (not (and (nil? installed) (get entry "optional"))))]
+                         (str/replace-first path "node_modules/" ""))]
+          (cond
+            (not= (declared (json/read-str (slurp manifest)))
+                  (declared (get packages "")))
+            "package.json and package-lock.json disagree"
+
+            (seq differs)
+            (str "node_modules differs from package-lock.json: " (str/join ", " differs))))))))
+
 (def ^:private fingerprint-file ".shadow-cljs/npm-deps-fingerprint")
 
 (defn- sha1 [file]
@@ -123,16 +154,21 @@
       exit)))
 
 (defn- install-if-stale!
-  "Installs when something declared is absent, or when the manifest or lockfile
-   differs from the last install run here - a pulled version bump leaves
-   nothing missing."
+  "Installs when something declared is absent, or when a pulled version bump
+   left nothing missing: npm's lockfile is checked against node_modules, the
+   other package managers against the last install run here."
   [pm]
   (let [missing  (seq (missing-deps))
+        drift    (when (= :npm pm) (npm-lock-drift))
         recorded (when (.exists (io/file fingerprint-file))
                    (slurp fingerprint-file))]
     (cond
       missing
       (do (println "[npm-deps] missing from node_modules:" (str/join ", " (sort missing)))
+          (install! pm))
+
+      drift
+      (do (println "[npm-deps]" drift)
           (install! pm))
 
       ;; first run: nothing to compare against, trust the tree
