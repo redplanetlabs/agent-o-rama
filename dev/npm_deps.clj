@@ -7,8 +7,9 @@
    cljs/cljc/clj/js on classpath directories, so package.json and the
    lockfile are watched by nothing.
 
-   At :configure any declared dependency missing from node_modules triggers
-   an install. Outside release builds a daemon thread then watches the
+   At :configure an install runs when a declared dependency is missing from
+   node_modules, or when the manifest or lockfile changed since the last
+   install run here. Outside release builds a daemon thread then watches the
    manifest and lockfile, reinstalling and forcing a recompile when either
    changes.
 
@@ -23,7 +24,9 @@
   (:require [clojure.data.json :as json]
             [clojure.java.io :as io]
             [clojure.string :as str])
-  (:import [java.io File]))
+  (:import [java.io File]
+           [java.nio.file Files]
+           [java.security MessageDigest]))
 
 (def ^:private manifest "package.json")
 
@@ -76,6 +79,22 @@
         (remove #(.exists (io/file "node_modules" % "package.json")))
         (declared-deps)))
 
+(def ^:private fingerprint-file ".shadow-cljs/npm-deps-fingerprint")
+
+(defn- sha1 [file]
+  (let [^File f (io/file file)]
+    (when (.exists f)
+      (->> (.digest (MessageDigest/getInstance "SHA-1")
+                    (Files/readAllBytes (.toPath f)))
+           (map #(format "%02x" %))
+           (str/join)))))
+
+(defn- fingerprint
+  "Content hashes of the manifest and lockfile. Not mtimes: a checkout resets
+   those, and a version bump has to be recognized across restarts."
+  [pm]
+  (pr-str (mapv sha1 [manifest (lockfiles pm)])))
+
 (defn- install!
   "Runs the detected package manager's install, inheriting stdio. Throws on a
    non-zero exit so a broken install fails the build rather than leaving it to
@@ -98,15 +117,32 @@
       (when-not (zero? exit)
         (throw (ex-info (str "[npm-deps] " (str/join " " cmd) " failed")
                         {:exit exit :cmd cmd})))
+      ;; after the install, which may itself rewrite the lockfile
+      (io/make-parents fingerprint-file)
+      (spit fingerprint-file (fingerprint pm))
       exit)))
 
-(defn- install-missing!
-  "Installs only when something declared is absent, so a satisfied tree costs
-   one stat per dependency and no subprocess."
+(defn- install-if-stale!
+  "Installs when something declared is absent, or when the manifest or lockfile
+   differs from the last install run here - a pulled version bump leaves
+   nothing missing."
   [pm]
-  (when-let [missing (seq (missing-deps))]
-    (println "[npm-deps] missing from node_modules:" (str/join ", " (sort missing)))
-    (install! pm)))
+  (let [missing  (seq (missing-deps))
+        recorded (when (.exists (io/file fingerprint-file))
+                   (slurp fingerprint-file))]
+    (cond
+      missing
+      (do (println "[npm-deps] missing from node_modules:" (str/join ", " (sort missing)))
+          (install! pm))
+
+      ;; first run: nothing to compare against, trust the tree
+      (nil? recorded)
+      (do (io/make-parents fingerprint-file)
+          (spit fingerprint-file (fingerprint pm)))
+
+      (not= recorded (fingerprint pm))
+      (do (println "[npm-deps] package.json or lockfile changed since the last install")
+          (install! pm)))))
 
 (defn- stamp [files]
   (mapv #(.lastModified ^File (io/file %)) files))
@@ -116,7 +152,7 @@
 (defn- start-watch!
   "Polls the manifest and lockfile once a second. On change installs
    unconditionally - a version bump leaves nothing missing, so the
-   install-missing! check would not catch it - then forces a recompile.
+   missing-deps check would not catch it - then forces a recompile.
    Shadow re-resolves from disk because it caches package.json by mtime and
    npm resources by content hash, so nothing stale survives the rebuild."
   [build-id pm]
@@ -151,7 +187,7 @@
   (let [config (shadow-config)]
     (when-not (false? (get-in config [:node-modules :auto-install]))
       (let [pm (package-manager config)]
-        (install-missing! pm)
+        (install-if-stale! pm)
         (when (not= :release (:shadow.build/mode build-state))
           (start-watch! (:shadow.build/build-id build-state) pm)))))
   build-state)
