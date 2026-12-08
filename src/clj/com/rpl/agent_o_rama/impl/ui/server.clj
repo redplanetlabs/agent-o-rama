@@ -15,7 +15,7 @@
 
 (defn- cache-control-for-uri
   "Returns appropriate Cache-Control header value based on URI/content-type.
-   - JS/CSS: Long cache (1 year) since we use content-hashed filenames
+   - JS/CSS: Long cache (1 year) when the filename is content-hashed, else no cache
    - HTML: No cache (always validate for fresh asset references)
    - Images/fonts: Long cache"
   [uri content-type]
@@ -25,12 +25,21 @@
         (str/includes? (str content-type) "text/html"))
     "no-cache"
 
-    ;; JS/CSS - cache for 1 year (use content hashing for cache busting)
+    ;; Content-hashed JS (main.A1B2C3D4.js) - safe to cache forever
+    (and (or (str/ends-with? uri ".js")
+             (str/ends-with? uri ".css")
+             (str/includes? (str content-type) "javascript")
+             (str/includes? (str content-type) "text/css"))
+         (re-find #"\.[0-9a-fA-F]{8,}\." uri))
+    "public, max-age=31536000, immutable"
+
+    ;; Unhashed JS/CSS (dev builds' main.js / main.css): immutable would pin
+    ;; a stale build in the browser for a year
     (or (str/ends-with? uri ".js")
         (str/ends-with? uri ".css")
         (str/includes? (str content-type) "javascript")
         (str/includes? (str content-type) "text/css"))
-    "public, max-age=31536000, immutable"
+    "no-cache"
 
     ;; Images and fonts - cache for 1 year
     (or (str/ends-with? uri ".png")

@@ -1,0 +1,26 @@
+/* Third-party stylesheets, resolved out of node_modules and inlined here so
+   the page has no external references at all. These were previously five
+   jsdelivr <link> tags, which pinned their own versions independently of the
+   packages actually bundled - react-calendar and react-clock were being
+   styled by v5 CSS while the JS running against it was v6.
+
+   Kept ahead of Tailwind, and deliberately unlayered: Tailwind v4 puts
+   everything in @layer, and unlayered rules outrank layered ones whatever the
+   order, so vendor styles win here exactly as they did over the CDN build. */
+@import "@xyflow/react/dist/style.css";
+@import "uplot/dist/uPlot.min.css";
+@import "react-datetime-picker/dist/DateTimePicker.css";
+@import "react-calendar/dist/Calendar.css";
+@import "react-clock/dist/Clock.css";
+
+@import "tailwindcss";
+
+/* Scans the whole ClojureScript tree rather than a subdirectory: ui.cljs sits
+   beside ui/, not inside it, and carries its own utility classes. */
+@source "../cljs";
+
+/* analytics.clj builds link markup with class="text-blue-600 hover:underline".
+   Tailwind's automatic detection globs the CLI's working directory, so this is
+   already covered while the build runs from the project root - but naming it
+   pins it, because relative @source resolves against this file, not the cwd. */
+@source "../clj";

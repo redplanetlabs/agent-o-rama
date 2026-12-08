@@ -4,6 +4,11 @@
   {:target           :browser
    :output-dir       "resource/public/"
    :modules          {:main {:init-fn com.rpl.agent-o-rama.ui/init}}
+   :build-hooks      [(npm-deps/ensure-node-modules)
+                      (tailwind/watch-css)
+                      (tailwind/compile-css)]
+   ;; pushes recompiled CSS to the browser; shadow's own watcher ignores it
+   :devtools         {:watch-dir "resource/public"}
    :compiler-options {:optimizations :none
                       :source-map    true}}
   :frontend
@@ -11,14 +16,20 @@
    :modules          {:main {:init-fn com.rpl.agent-o-rama.ui/init}}
    :output-dir       "resource/public/"
    :module-hash-names true  ; Content hashing for cache busting
+   :build-hooks      [(npm-deps/ensure-node-modules)
+                      (tailwind/watch-css)
+                      (tailwind/compile-css)]
+   ;; pushes recompiled CSS to the browser; shadow's own watcher ignores it
+   :devtools         {:watch-dir "resource/public"}
    :compiler-options {:optimizations :advanced
                       :infer-externs :auto}}
   :test
-  {:target    :node-test
-   :output-to "target/test/test.js"
-   :autorun   true
-   :ns-regexp "-test$"
-   :dev-tools {:preloads [com.rpl.agent-o-rama.ui.dom]}
-   :esm       true}}
+  {:target      :node-test
+   :output-to   "target/test/test.js"
+   :autorun     true
+   :ns-regexp   "-test$"
+   :build-hooks [(npm-deps/ensure-node-modules)]
+   :dev-tools   {:preloads [com.rpl.agent-o-rama.ui.dom]}
+   :esm         true}}
  :nrepl  {:middleware [cider.nrepl/cider-middleware]
           #_#_:port 61000}}

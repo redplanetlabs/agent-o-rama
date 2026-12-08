@@ -86,7 +86,9 @@
                           :source-paths ["scripts"]
                           :dependencies [[comb "0.1.1"]
                                          [org.clojure/clojure "1.12.4"]]}
-             :ui         {:source-paths ["test/cljs"]
+             ;; "dev" carries the shadow-cljs build hooks; it is otherwise only
+             ;; on the :dev profile, which release builds must not rely on.
+             :ui         {:source-paths ["test/cljs" "dev"]
                           :dependencies [[com.rpl/specter "1.1.4"] ;; only cljs
                                          [com.pitch/uix.core "1.4.3"]
                                          [com.pitch/uix.dom "1.4.3"]
